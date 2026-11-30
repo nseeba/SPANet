@@ -246,6 +246,8 @@ def main(
         limit_dataset: Optional[float],
         diagnostics_batches: int,
         validate_every_n_epochs: int,
+        val_check_interval: float,
+        limit_val_batches: float,
         log_every_n_steps: int,
         device_stats: bool,
         random_seed: int,
@@ -409,6 +411,10 @@ def main(
         max_epochs=epochs,
         max_time=time_limit,
         check_val_every_n_epoch=validate_every_n_epochs,
+        # Fraction of an epoch between validation runs (1.0 = once per epoch); with < 1 the validation
+        # curves get several points per epoch. limit_val_batches validates on that fraction of the set.
+        val_check_interval=val_check_interval,
+        limit_val_batches=limit_val_batches,
         log_every_n_steps=log_every_n_steps,
         num_sanity_val_steps=0,
 
@@ -488,6 +494,12 @@ if __name__ == '__main__':
 
     parser.add_argument("--validate-every-n-epochs", type=int, default=1,
                         help="Run validation every N training epochs.")
+
+    parser.add_argument("--val-check-interval", type=float, default=1.0,
+                        help="Validate every this fraction of a training epoch (1.0 = once per epoch).")
+
+    parser.add_argument("--limit-val-batches", type=float, default=1.0,
+                        help="Fraction of the validation set used in each validation run.")
 
     parser.add_argument("--log-every-n-steps", type=int, default=50,
                         help="TensorBoard scalar logging interval in training steps.")

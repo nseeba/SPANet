@@ -12,6 +12,8 @@
 #
 # EPOCHS and LIMIT_DATASET can be overridden for a smoke test, SEED for repeated trainings,
 # TIME_LIMIT (DD:HH:MM:SS) stops training cleanly after that time, e.g. for learning-rate tests.
+# VAL_CHECK_INTERVAL (fraction of an epoch) and LIMIT_VAL_BATCHES (fraction of the validation set)
+# give several validation points per epoch, e.g. VAL_CHECK_INTERVAL=0.1 LIMIT_VAL_BATCHES=0.25.
 #SBATCH -p gpu
 #SBATCH --gres gpu:l40:1
 #SBATCH --mem-per-gpu 32G
@@ -42,6 +44,8 @@ SEED=${SEED:-0}
 BATCH_SIZE=${BATCH_SIZE:-512}
 TIME_LIMIT=${TIME_LIMIT:-}
 CHECKPOINT=${CHECKPOINT:-}
+VAL_CHECK_INTERVAL=${VAL_CHECK_INTERVAL:-1.0}
+LIMIT_VAL_BATCHES=${LIMIT_VAL_BATCHES:-1.0}
 
 for f in "${TRAINING_FILE}" "${VALIDATION_FILE}"; do
     if [[ ! -f "${f}" ]]; then
@@ -83,6 +87,7 @@ echo "Dataset limit: ${LIMIT_DATASET:-full} percent"
 echo "Seed: ${SEED}"
 echo "Time limit: ${TIME_LIMIT:-none}"
 echo "Resume from: ${CHECKPOINT:-none}"
+echo "Validation every ${VAL_CHECK_INTERVAL} epoch on ${LIMIT_VAL_BATCHES} of the validation set"
 echo "Git commit: $(git rev-parse --short HEAD) ($(git status --short | wc -l) uncommitted changes)"
 nvidia-smi -L
 
@@ -99,5 +104,7 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
     -g 1 \
     --diagnostics-batches 20 \
     --validate-every-n-epochs 1 \
+    --val-check-interval "${VAL_CHECK_INTERVAL}" \
+    --limit-val-batches "${LIMIT_VAL_BATCHES}" \
     --log-every-n-steps 50 \
     "${EXTRA_ARGS[@]}"
