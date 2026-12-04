@@ -175,7 +175,8 @@ class SPANetHHBBTauTauExport(nn.Module):
     Thin inference wrapper with a simple ColumnFlow-facing input contract.
 
     Inputs:
-        features: float tensor with shape (batch, max_jets, n_features)
+        features: float tensor with shape (batch, max_jets, n_features), raw values; the log transform and
+            the mapping of negative tagger scores to -1 are done here
         mask: bool tensor with shape (batch, max_jets)
 
     Outputs:
@@ -187,13 +188,18 @@ class SPANetHHBBTauTauExport(nn.Module):
         super().__init__()
         self.model = model
         self.log_features = tuple(bool(x) for x in model.event_info.log_features("Source"))
+        # tagger scores ("btag*") use negative placeholders when no score exists (PNet: -1, QvG sometimes -10);
+        # the converter maps all of them to -1 for training, so the exported model does the same
+        self.tagger_features = tuple(feature.name.startswith("btag") for feature in model.event_info.input_features["Source"])
 
     def _apply_input_log_transform(self, features: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         transformed = []
-        for i, use_log in enumerate(self.log_features):
+        for i, (use_log, is_tagger) in enumerate(zip(self.log_features, self.tagger_features)):
             column = features[:, :, i]
             if use_log:
                 column = torch.log(column + 1.0) * mask
+            if is_tagger:
+                column = torch.where(column < 0, torch.full_like(column, -1.0), column)
             transformed.append(column.unsqueeze(-1))
         return torch.cat(transformed, dim=-1)
 

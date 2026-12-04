@@ -410,16 +410,16 @@ Results on 2023 test events, same events for SPANet and the taggers:
 ```bash
 python utils/export_hh_bbtautau_spanet.py <run directory>/version_0 \
     --checkpoint <best checkpoint> \
-    -o spanet_v3pnet_traineven_applyodd_dw3p6.pt2 \
+    -o spanet_v3pnet_traineven_applyodd_dw3p6_v2.pt2 \
     --decoding detection_weighted --detection-weighted-offsets higgs_bb=3.6
 ```
 
-This writes one `.pt2` file (PyTorch `torch.export`) per model. The pair choice of section 9 is built into the file, so it returns the final pairs.
+This writes one `.pt2` file (PyTorch `torch.export`) per model. The pair choice of section 9 is built into the file, so it returns the final pairs. The file also does the preprocessing: the log transform, the standardisation, and setting negative tagger scores to −1 (section 5.2), so it takes raw NanoAOD values.
 
 | File | Trained on | Apply to |
 |---|---|---|
-| `spanet_v3pnet_trainodd_applyeven_dw3p6.pt2` | odd event numbers | even event numbers |
-| `spanet_v3pnet_traineven_applyodd_dw3p6.pt2` | even event numbers | odd event numbers |
+| `spanet_v3pnet_trainodd_applyeven_dw3p6_v2.pt2` | odd event numbers | even event numbers |
+| `spanet_v3pnet_traineven_applyodd_dw3p6_v2.pt2` | even event numbers | odd event numbers |
 
 ### 11.2 Running it
 
@@ -427,8 +427,7 @@ For each event:
 
 1. **Build the jet list:** the SPANetJets of section 4.1, sorted by pT, at most 16.
 2. **Build the inputs:**
-   - `features`: float32, shape `[events, 16, 8]`, the features of section 5.1 in exactly that order (`mass, pt, eta, phi, btagPNetB, btagPNetCvB, btagPNetCvL, btagPNetQvG`). Use the raw values; the model does the log and the standardisation itself.
-   - Set every negative tagger value to −1, as in training.
+   - `features`: float32, shape `[events, 16, 8]`, the features of section 5.1 in exactly that order (`mass, pt, eta, phi, btagPNetB, btagPNetCvB, btagPNetCvL, btagPNetQvG`). Use the raw values; the model does the log, the standardisation and the −1 for missing tagger scores itself.
    - Fill missing jets with zeros.
    - `mask`: bool, shape `[events, 16]`, `True` for real jets.
 3. **Pick the model:** even event numbers → `..._applyeven_...`, odd event numbers → `..._applyodd_...`.
@@ -437,7 +436,7 @@ For each event:
    ```python
    import torch
 
-   model = torch.export.load("spanet_v3pnet_trainodd_applyeven_dw3p6.pt2").module()
+   model = torch.export.load("spanet_v3pnet_trainodd_applyeven_dw3p6_v2.pt2").module()
    hhb_idx, vbf_idx, hhb_det, vbf_det, hhb_assign, vbf_assign = model(features, mask)
    ```
 
