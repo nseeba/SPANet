@@ -134,7 +134,7 @@ A SPANetJet is an AK4 jet from the NanoAOD `Jet` collection (with jet energy cor
 
 | Requirement | Value |
 |---|---|
-| Jet ID | tight (`jetId` bit 1 set) |
+| Jet ID | tight (JetMET recommendation) |
 | Distance to the selected leptons | ΔR > 0.5 to the selected τh (one in eτh/μτh, two in τhτh) and to the selected electrons and muons |
 | Run-3 "horn" cut | jets with pT ≤ 50 GeV in the 2.5 < \|η\| < 3.0 region are removed (JetMET recommendation) |
 | pT | > 20 GeV |
